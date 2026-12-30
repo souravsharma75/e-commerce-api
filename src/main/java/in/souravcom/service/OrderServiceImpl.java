@@ -113,6 +113,7 @@ public class OrderServiceImpl implements OrderService {
             throw new OrderCancellationException(
                     "Only orders in CREATED status can be cancelled (current: " +order.getStatus()+ ")");
         }
+
         for (OrderItem item : order.getItems()) {
             Product product = item.getProduct();
             product.setUnitsInStock(product.getUnitsInStock() + item.getQuantity());
