@@ -2,6 +2,7 @@ package in.souravcom.exception;
 
 import in.souravcom.payload.ApiResponse;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.http.HttpStatus;
@@ -76,5 +77,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(PropertyReferenceException.class)
     public ResponseEntity<ApiResponse<Void>> handleInvalidSort(PropertyReferenceException ex) {
         return errors(HttpStatus.BAD_REQUEST, "Invalid sort field");
+    }
+
+    @ExceptionHandler(ConcurrencyFailureException.class)
+    public ResponseEntity<ApiResponse<Void>> handleConcurrency(ConcurrencyFailureException ex) {
+        log.warn("Concurrent update conflict", ex);
+        return errors(HttpStatus.CONFLICT, "The data was changed by another request, please try again");
     }
 }
