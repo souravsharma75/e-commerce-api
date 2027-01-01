@@ -22,6 +22,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -67,10 +69,16 @@ public class OrderServiceImpl implements OrderService {
                     Integer::sum);
         }
 
-        for (Map.Entry<Long, Integer> entry : productQuantities.entrySet()) {
-            Product product = productRepository.findById(entry.getKey()).orElseThrow(() ->
-                    new ProductNotFoundException("Product not found with id: "+entry.getKey()));
+        Map<Long, Product> products = productRepository.findAllByIdForUpdate(
+                productQuantities.keySet())
+                .stream()
+                .collect(Collectors.toMap(Product::getId, Function.identity()));
 
+        for (Map.Entry<Long, Integer> entry : productQuantities.entrySet()) {
+            Product product = products.get(entry.getKey());
+            if (product == null) {
+                throw  new ProductNotFoundException("Product not found with id: "+entry.getKey());
+            }
             if (!product.isActive()) {
                 throw new ProductNotAvailableException("Product is not available: "+product.getName());
             }
@@ -105,6 +113,7 @@ public class OrderServiceImpl implements OrderService {
             throw new OrderCancellationException(
                     "Only orders in CREATED status can be cancelled (current: " +order.getStatus()+ ")");
         }
+
         for (OrderItem item : order.getItems()) {
             Product product = item.getProduct();
             product.setUnitsInStock(product.getUnitsInStock() + item.getQuantity());
